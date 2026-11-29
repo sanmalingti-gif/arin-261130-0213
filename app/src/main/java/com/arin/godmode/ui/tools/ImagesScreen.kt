@@ -28,7 +28,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.arin.godmode.AppContainer
-import com.arin.godmode.data.FileStore
+import com.arin.godmode.data.ToolFiles
 import com.arin.godmode.ui.components.ScreenScaffold
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -48,7 +48,12 @@ fun ImagesScreen(container: AppContainer, onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(value = url, onValueChange = { url = it }, label = { Text("Image address") }, modifier = Modifier.weight(1f))
+                OutlinedTextField(
+                    value = url,
+                    onValueChange = { url = it },
+                    label = { Text("Image address") },
+                    modifier = Modifier.weight(1f)
+                )
                 Button(onClick = {
                     scope.launch {
                         note = "Loading…"
@@ -62,7 +67,11 @@ fun ImagesScreen(container: AppContainer, onBack: () -> Unit) {
             OutlinedButton(onClick = {
                 scope.launch {
                     val bytes = container.web.fetchBytes(url).getOrNull() ?: return@launch
-                    val file = FileStore.writeBytes(FileStore.imagesDir(context), "image-${FileStore.stamp()}.img", bytes)
+                    val file = ToolFiles.writeBytes(
+                        ToolFiles.imagesDir(context),
+                        "image-${ToolFiles.stamp()}.img",
+                        bytes
+                    )
                     note = "Saved ${file.name}"
                 }
             }) { Text("Save to downloads") }

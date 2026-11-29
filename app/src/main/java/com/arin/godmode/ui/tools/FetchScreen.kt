@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -23,7 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.arin.godmode.AppContainer
-import com.arin.godmode.data.FileStore
+import com.arin.godmode.data.ToolFiles
 import com.arin.godmode.ui.components.ScreenScaffold
 import kotlinx.coroutines.launch
 
@@ -36,9 +35,17 @@ fun FetchScreen(container: AppContainer, onBack: () -> Unit) {
     var note by remember { mutableStateOf("") }
 
     ScreenScaffold(title = "Fetch", onBack = onBack) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(
+            Modifier.fillMaxSize().padding(padding).padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(value = url, onValueChange = { url = it }, label = { Text("Address") }, modifier = Modifier.weight(1f))
+                OutlinedTextField(
+                    value = url,
+                    onValueChange = { url = it },
+                    label = { Text("Address") },
+                    modifier = Modifier.weight(1f)
+                )
                 Button(onClick = {
                     scope.launch {
                         val result = container.web.fetch(url)
@@ -48,9 +55,15 @@ fun FetchScreen(container: AppContainer, onBack: () -> Unit) {
                 }) { Text("Fetch") }
             }
             OutlinedButton(onClick = {
-                if (text.isNotBlank()) {
-                    val file = FileStore.writeText(FileStore.downloadsDir(context), "fetch-${FileStore.stamp()}.txt", text)
-                    note = "Saved ${file.name}"
+                scope.launch {
+                    if (text.isNotBlank()) {
+                        val file = ToolFiles.writeText(
+                            ToolFiles.downloadsDir(context),
+                            "fetch-${ToolFiles.stamp()}.txt",
+                            text
+                        )
+                        note = "Saved ${file.name}"
+                    }
                 }
             }) { Text("Save to downloads") }
             if (note.isNotBlank()) Text(note, style = MaterialTheme.typography.labelSmall)

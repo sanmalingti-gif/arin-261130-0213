@@ -23,7 +23,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.arin.godmode.AppContainer
-import com.arin.godmode.data.FileStore
+import com.arin.godmode.data.ToolFiles
 import com.arin.godmode.ui.components.EmptyState
 import com.arin.godmode.ui.components.ScreenScaffold
 import kotlinx.coroutines.launch
@@ -43,7 +43,10 @@ fun ExportScreen(container: AppContainer, onBack: () -> Unit) {
             if (chats.isEmpty()) {
                 EmptyState("No chats to export.")
             } else {
-                LazyColumn(contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                LazyColumn(
+                    contentPadding = PaddingValues(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     items(chats) { conversation ->
                         Column(Modifier.fillMaxWidth()) {
                             Text(conversation.title, style = MaterialTheme.typography.bodyMedium)
@@ -59,13 +62,13 @@ fun ExportScreen(container: AppContainer, onBack: () -> Unit) {
                                             appendLine(message.text)
                                         }
                                     }
-                                    val file = FileStore.writeText(
-                                        FileStore.exportsDir(context),
-                                        "chat-${FileStore.safeName(full.title)}-${FileStore.stamp()}.txt",
+                                    val file = ToolFiles.writeText(
+                                        ToolFiles.exportsDir(context),
+                                        "chat-${ToolFiles.safeName(full.title)}-${ToolFiles.stamp()}.txt",
                                         body
                                     )
                                     note = "Saved ${file.name}"
-                                    FileStore.share(context, file)
+                                    ToolFiles.share(context, file)
                                 }
                             }) { Text("Export as text") }
                         }
