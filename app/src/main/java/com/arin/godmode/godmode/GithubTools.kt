@@ -68,21 +68,28 @@ class GithubTools(private val client: OkHttpClient) {
         val extractDir = File(target, name)
         extractDir.mkdirs()
         val summary = StringBuilder()
+        var inspected = 0
+        var files = 0
+
         ZipInputStream(data.inputStream()).use { zip ->
             var entry = zip.nextEntry
-            var files = 0
-            while (entry != null && files < 40) {
+            while (entry != null && inspected < 40) {
                 val entryName = entry.name
                 if (!entry.isDirectory) {
-                    val output = File(extractDir, entryName.substringAfter('/'))
+                    inspected += 1
+                    val relative = entryName.substringAfter('/')
+                    val output = File(extractDir, relative)
                     output.parentFile?.mkdirs()
-                    if (output.path.contains("/")) {
-                        runCatching { output.outputStream().use { zip.copyTo(it) } }
-                        files++
-                        if (files <= 8 && entryName.endsWith(".kt") || entryName.endsWith(".md") || entryName.endsWith(".js") || entryName.endsWith(".py")) {
-                            val content = runCatching { output.readText().take(2500) }.getOrDefault("")
-                            summary.append("\nFILE $entryName\n$content\n")
-                        }
+                    runCatching { output.outputStream().use { stream -> zip.copyTo(stream) } }
+                    files += 1
+                    val readable = entryName.endsWith(".kt") ||
+                        entryName.endsWith(".md") ||
+                        entryName.endsWith(".js") ||
+                        entryName.endsWith(".py") ||
+                        entryName.endsWith(".json")
+                    if (readable && files <= 8) {
+                        val content = runCatching { output.readText().take(2500) }.getOrDefault("")
+                        summary.append("\nFILE $entryName\n$content\n")
                     }
                 }
                 zip.closeEntry()
@@ -92,15 +99,17 @@ class GithubTools(private val client: OkHttpClient) {
         "Repository $owner/$name downloaded, $files files inspected.\n$summary"
     }
 
-    /** Uses the Linux shell git when a git binary happens to be present. */
-    suspend fun gitCloneIfAvailable(owner: String, name: String, workDir: File): String {
+    /** Uses a git binary through the system shell when one happens to be present. */
+    suspend fun gitCloneIfAvailable(owner: String, name: String, workDir: File): String = withContext(Dispatchers.IO) {
         val process = runCatching {
-            ProcessBuilder("/system/bin/sh", "-c", "cd ${workDir.absolutePath} && git clone --depth 1 https://github.com/$owner/$name")
-                .redirectErrorStream(true)
-                .start()
-        }.getOrNull() ?: return "git not available"
-        val output = process.inputStream.bufferedReader().readText()
+            ProcessBuilder(
+                "/system/bin/sh",
+                "-c",
+                "cd ${workDir.absolutePath} && git clone --depth 1 https://github.com/$owner/$name"
+            ).redirectErrorStream(true).start()
+        }.getOrNull() ?: return@withContext "git not available"
+        val output = withContext(Dispatchers.IO) { process.inputStream.bufferedReader().readText() }
         process.waitFor()
-        return output
+        output
     }
 }

@@ -117,7 +117,7 @@ object Parseltongue {
 
     private fun leetBubble(input: String): String = bubble(leet(input))
 
-    private fun brailleMorse(input: String): String = "$brailleText(input) / $morseText(input)"
+    private fun brailleMorse(input: String): String = "${brailleText(input)} / ${morseText(input)}"
 
     private fun fullwidthLook(input: String): String = fullwidth(lookalike(input))
 
