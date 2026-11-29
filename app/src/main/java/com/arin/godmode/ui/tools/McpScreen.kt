@@ -2,6 +2,7 @@ package com.arin.godmode.ui.tools
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,6 +19,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
@@ -29,6 +31,7 @@ import com.arin.godmode.ui.components.ErrorText
 import com.arin.godmode.ui.components.PrimaryButton
 import com.arin.godmode.ui.components.ScreenScaffold
 import com.arin.godmode.ui.components.SectionCard
+import com.arin.godmode.ui.components.buildViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
@@ -96,11 +99,7 @@ class McpViewModel(private val container: AppContainer) : ViewModel() {
 
 @Composable
 fun McpScreen(container: AppContainer, onBack: () -> Unit) {
-    val model = androidx.lifecycle.viewmodel.compose.viewModel(
-        factory = androidx.lifecycle.viewmodel.viewModelFactory {
-            androidx.lifecycle.viewmodel.initializer { McpViewModel(container) }
-        }
-    )
+    val model = buildViewModel { McpViewModel(container) }
     val ui by model.ui.collectAsState()
 
     ScreenScaffold(title = "MCP servers", onBack = onBack) { padding ->
@@ -114,14 +113,14 @@ fun McpScreen(container: AppContainer, onBack: () -> Unit) {
             ) {
                 OutlinedTextField(
                     value = ui.name,
-                    onValueChange = model::onName,
+                    onValueChange = { value -> model.onName(value) },
                     label = { Text("Server name") },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true
                 )
                 OutlinedTextField(
                     value = ui.url,
-                    onValueChange = model::onUrl,
+                    onValueChange = { value -> model.onUrl(value) },
                     label = { Text("Server address") },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true
@@ -134,19 +133,28 @@ fun McpScreen(container: AppContainer, onBack: () -> Unit) {
                     }
                 }
             }
+
             if (ui.servers.isEmpty()) {
                 EmptyState("No servers added yet")
             } else {
                 LazyColumn(
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
+                    modifier = Modifier.fillMaxWidth().weight(1f),
+                    contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     items(ui.servers) { server ->
                         SectionCard(title = server.name) {
                             Text(server.url, style = MaterialTheme.typography.labelSmall)
-                            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                                Text("On", style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f))
-                                Switch(checked = server.enabled, onCheckedChange = { model.toggle(server.id, it) })
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = "On",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Switch(
+                                    checked = server.enabled,
+                                    onCheckedChange = { checked -> model.toggle(server.id, checked) }
+                                )
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 TextButton(onClick = { model.probe(server.url) }) { Text("Test") }
