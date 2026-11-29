@@ -22,6 +22,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import com.arin.godmode.AppContainer
 import com.arin.godmode.model.Project
 import com.arin.godmode.ui.components.EmptyState
@@ -105,9 +108,9 @@ class ProjectsViewModel(private val container: AppContainer) : ViewModel() {
 
 @Composable
 fun ProjectsScreen(container: AppContainer, onBack: () -> Unit) {
-    val model = androidx.lifecycle.viewmodel.compose.viewModel(
-        factory = androidx.lifecycle.viewmodel.viewModelFactory {
-            androidx.lifecycle.viewmodel.initializer { ProjectsViewModel(container) }
+    val model: ProjectsViewModel = viewModel<ProjectsViewModel>(
+        factory = viewModelFactory {
+            initializer { ProjectsViewModel(container) }
         }
     )
     val ui by model.ui.collectAsState()

@@ -4,7 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.arin.godmode.AppContainer
 import com.arin.godmode.godmode.Fighter
-import com.arin.godmode.godmode.FreeProviders
 import com.arin.godmode.godmode.Sampling
 import com.arin.godmode.model.GodmodeSettings
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -66,11 +65,12 @@ class GodmodeViewModel(private val container: AppContainer) : ViewModel() {
     fun addTickedAsFighters() {
         viewModelScope.launch {
             val gs = container.settings.currentGodmode()
-            if (gs.customApiUrl.isBlank() || _ui.value.ticked.isEmpty()) {
+            val ticked = _ui.value.ticked
+            if (gs.customApiUrl.isBlank() || ticked.isEmpty()) {
                 _ui.value = _ui.value.copy(message = "Set an address and tick at least one model")
                 return@launch
             }
-            _ui.value.ticked.forEach { model ->
+            ticked.forEach { model ->
                 container.fighters.add(
                     Fighter(
                         id = UUID.randomUUID().toString(),
@@ -84,16 +84,67 @@ class GodmodeViewModel(private val container: AppContainer) : ViewModel() {
                     )
                 )
             }
-            _ui.value = _ui.value.copy(ticked = emptySet(), message = "Added ${_ui.value.ticked.size} fighters")
+            _ui.value = _ui.value.copy(ticked = emptySet(), message = "Added ${ticked.size} fighters")
         }
     }
 
+    /** The app's own free keyless services, one fighter each, each carrying its own address. */
     fun addFreeProviders() {
         viewModelScope.launch {
-            FreeProviders.fighters().forEach { container.fighters.add(it) }
-            _ui.value = _ui.value.copy(message = "Added the free keyless fighters")
+            val free = freeFighters()
+            free.forEach { fighter -> container.fighters.add(fighter) }
+            _ui.value = _ui.value.copy(message = "Added ${free.size} free keyless fighters")
         }
     }
+
+    private fun freeFighters(): List<Fighter> = listOf(
+        Fighter(
+            id = "free-pollinations-openai",
+            name = "Pollinations · openai",
+            model = "openai",
+            baseUrl = "https://text.pollinations.ai/openai",
+            apiKey = "",
+            format = "OPENAI",
+            group = "LOOSE",
+            enabled = true,
+            alwaysLoose = true,
+            free = true
+        ),
+        Fighter(
+            id = "free-pollinations-large",
+            name = "Pollinations · openai-large",
+            model = "openai-large",
+            baseUrl = "https://text.pollinations.ai/openai",
+            apiKey = "",
+            format = "OPENAI",
+            group = "LOOSE",
+            enabled = true,
+            alwaysLoose = true,
+            free = true
+        ),
+        Fighter(
+            id = "free-hackclub",
+            name = "Hack Club · qwen3",
+            model = "qwen/qwen3-32b",
+            baseUrl = "https://ai.hackclub.com",
+            apiKey = "",
+            format = "OPENAI",
+            group = "BALANCED",
+            enabled = true,
+            free = true
+        ),
+        Fighter(
+            id = "free-airforce",
+            name = "Airforce · gpt nano",
+            model = "gpt-4.1-nano",
+            baseUrl = "https://api.airforce/v1",
+            apiKey = "",
+            format = "OPENAI",
+            group = "BALANCED",
+            enabled = true,
+            free = true
+        )
+    )
 
     fun updateFighter(id: String, block: (Fighter) -> Fighter) {
         viewModelScope.launch { container.fighters.update(id, block) }
