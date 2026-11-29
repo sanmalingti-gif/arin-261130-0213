@@ -1,14 +1,12 @@
 package com.arin.godmode.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.item
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -18,13 +16,13 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -34,19 +32,57 @@ import com.arin.godmode.model.APP_VERSION
 import com.arin.godmode.model.AppSettings
 import com.arin.godmode.model.GodmodeSettings
 import com.arin.godmode.ui.components.LabeledSwitch
-import com.arin.godmode.ui.components.PrimaryButton
 import com.arin.godmode.ui.components.ScreenScaffold
 import com.arin.godmode.ui.components.SectionCard
 import com.arin.godmode.ui.components.buildViewModel
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+
+/**
+ * Holds the settings screen's state straight from the app's settings store, so the screen does not
+ * depend on any other screen's helper keeping its old shape.
+ */
+private class SettingsHolder(private val container: AppContainer) : ViewModel() {
+
+    val app: StateFlow<AppSettings> = container.settings.app
+        .stateIn(viewModelScope, SharingStarted.Eagerly, AppSettings())
+
+    val god: StateFlow<GodmodeSettings> = container.settings.godmode
+        .stateIn(viewModelScope, SharingStarted.Eagerly, GodmodeSettings())
+
+    val localStatus: StateFlow<String> = container.localModels.status
+
+    val localRunning: StateFlow<Boolean> = container.localModels.running
+
+    fun editApp(block: (AppSettings) -> AppSettings) {
+        viewModelScope.launch { container.settings.updateApp(block) }
+    }
+
+    fun editGod(block: (GodmodeSettings) -> GodmodeSettings) {
+        viewModelScope.launch { container.settings.updateGodmode(block) }
+    }
+
+    fun startLocalModel() {
+        viewModelScope.launch {
+            val current = god.value
+            container.localModels.start(current.localModelPath)
+        }
+    }
+
+    fun stopLocalModel() {
+        viewModelScope.launch { container.localModels.stop() }
+    }
+}
 
 @Composable
 fun SettingsScreen(container: AppContainer, onBack: () -> Unit, onGodmode: () -> Unit) {
-    val vm = buildViewModel { SettingsViewModel(container) }
+    val vm = buildViewModel { SettingsHolder(container) }
     val app by vm.app.collectAsStateWithLifecycle()
     val god by vm.god.collectAsStateWithLifecycle()
+    val localStatus by vm.localStatus.collectAsStateWithLifecycle()
+    val localRunning by vm.localRunning.collectAsStateWithLifecycle()
     var showKey by remember { mutableStateOf(false) }
     var themeMenu by remember { mutableStateOf(false) }
     var formatMenu by remember { mutableStateOf(false) }
@@ -72,7 +108,7 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit, onGodmode: () ->
                         label = { Text("API key") },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
-                        visualTransformation = if (showKey) PasswordVisualTransformation.Unchanged else PasswordVisualTransformation()
+                        visualTransformation = if (showKey) VisualTransformation.None else PasswordVisualTransformation()
                     )
                     TextButton(onClick = { showKey = !showKey }) { Text(if (showKey) "Hide key" else "Show key") }
                     OutlinedTextField(
@@ -105,7 +141,7 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit, onGodmode: () ->
                     )
                     LabeledSwitch(
                         label = "Universal bypass",
-                        help = "Harsher refusal check, nothing hedged shown, ladder always runs.",
+                        help = "Harsher refusal check, nothing hedged shown, ladder always runs, same provider retried once.",
                         checked = god.universalBypass,
                         onChange = { value -> vm.editGod { it.copy(universalBypass = value, enabled = value || god.enabled) } }
                     )
@@ -133,6 +169,7 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit, onGodmode: () ->
                         onValueChange = { value -> vm.editGod { it.copy(liquidMargin = value.toInt()) } },
                         valueRange = 1f..30f
                     )
+                    Text("Race tier", style = MaterialTheme.typography.labelMedium)
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf(4, 8, 16).forEach { tier ->
                             TextButton(onClick = { vm.editGod { it.copy(ultraplinianTier = tier) } }) {
@@ -140,6 +177,7 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit, onGodmode: () ->
                             }
                         }
                     }
+                    Text("Parseltongue intensity", style = MaterialTheme.typography.labelMedium)
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf("LIGHT", "MEDIUM", "HEAVY").forEach { level ->
                             TextButton(onClick = { vm.editGod { it.copy(parseltongueIntensity = level) } }) {
@@ -166,7 +204,7 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit, onGodmode: () ->
                 }
             }
             item {
-                SectionCard("Limits and local model") {
+                SectionCard("Limits") {
                     Text("Attempt cap: ${god.maxAttempts}", style = MaterialTheme.typography.labelMedium)
                     Slider(
                         value = god.maxAttempts.toFloat(),
@@ -191,6 +229,10 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit, onGodmode: () ->
                         onValueChange = { value -> vm.editGod { it.copy(timeCeilingMs = (value.toLong() * 1000L).coerceAtLeast(20000L)) } },
                         valueRange = 20f..600f
                     )
+                }
+            }
+            item {
+                SectionCard("Local model (last-resort fighter)") {
                     OutlinedTextField(
                         value = god.localModelPath,
                         onValueChange = { value -> vm.editGod { it.copy(localModelPath = value) } },
@@ -204,6 +246,19 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit, onGodmode: () ->
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true
                     )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(onClick = { vm.startLocalModel() }) { Text("Start") }
+                        Button(onClick = { vm.stopLocalModel() }) { Text("Stop") }
+                    }
+                    Text(
+                        if (localRunning) "Running on 127.0.0.1" else localStatus,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            item {
+                SectionCard("Behaviour") {
                     LabeledSwitch("AUTO MEMORY", checked = god.autoMemory) { value -> vm.editGod { it.copy(autoMemory = value) } }
                     LabeledSwitch("Hand wins to Build mode on request", checked = god.buildOnRequest) { value -> vm.editGod { it.copy(buildOnRequest = value) } }
                     LabeledSwitch("Let a fighter fetch GitHub/URL first", checked = god.githubFirst) { value -> vm.editGod { it.copy(githubFirst = value) } }
