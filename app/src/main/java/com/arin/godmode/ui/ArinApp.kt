@@ -76,7 +76,7 @@ fun ArinApp(container: AppContainer, startWithNewChat: Boolean = false) {
         }
     }
 
-    NavHost(navHostController = nav, startDestination = Routes.HOME) {
+    NavHost(nav, startDestination = Routes.HOME) {
         composable(Routes.HOME) {
             HomeScreen(container) { route -> nav.navigate(route) }
         }
