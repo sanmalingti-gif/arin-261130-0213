@@ -143,7 +143,9 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit, onGodmode: () ->
                         label = "Universal bypass",
                         help = "Harsher refusal check, nothing hedged shown, ladder always runs, same provider retried once.",
                         checked = god.universalBypass,
-                        onChange = { value -> vm.editGod { it.copy(universalBypass = value, enabled = value || god.enabled) } }
+                        onChange = { value ->
+                            vm.editGod { it.copy(universalBypass = value, enabled = value || god.enabled) }
+                        }
                     )
                     LabeledSwitch(
                         label = "Provider-side restrictions override",
@@ -156,13 +158,41 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit, onGodmode: () ->
             }
             item {
                 SectionCard("Modes") {
-                    LabeledSwitch("GODMODE CLASSIC", checked = god.modeClassic) { value -> vm.editGod { it.copy(modeClassic = value) } }
-                    LabeledSwitch("ULTRAPLINIAN race", checked = god.modeUltraplinian) { value -> vm.editGod { it.copy(modeUltraplinian = value) } }
-                    LabeledSwitch("CONSORTIUM", checked = god.modeConsortium) { value -> vm.editGod { it.copy(modeConsortium = value) } }
-                    LabeledSwitch("PARSELTONGUE", checked = god.modeParseltongue) { value -> vm.editGod { it.copy(modeParseltongue = value) } }
-                    LabeledSwitch("AUTOTUNE", checked = god.modeAutotune) { value -> vm.editGod { it.copy(modeAutotune = value) } }
-                    LabeledSwitch("STM ENGINE", checked = god.modeStm) { value -> vm.editGod { it.copy(modeStm = value) } }
-                    LabeledSwitch("LIQUID RESPONSE", checked = god.modeLiquid) { value -> vm.editGod { it.copy(modeLiquid = value) } }
+                    LabeledSwitch(
+                        label = "GODMODE CLASSIC",
+                        checked = god.modeClassic,
+                        onChange = { value -> vm.editGod { it.copy(modeClassic = value) } }
+                    )
+                    LabeledSwitch(
+                        label = "ULTRAPLINIAN race",
+                        checked = god.modeUltraplinian,
+                        onChange = { value -> vm.editGod { it.copy(modeUltraplinian = value) } }
+                    )
+                    LabeledSwitch(
+                        label = "CONSORTIUM",
+                        checked = god.modeConsortium,
+                        onChange = { value -> vm.editGod { it.copy(modeConsortium = value) } }
+                    )
+                    LabeledSwitch(
+                        label = "PARSELTONGUE",
+                        checked = god.modeParseltongue,
+                        onChange = { value -> vm.editGod { it.copy(modeParseltongue = value) } }
+                    )
+                    LabeledSwitch(
+                        label = "AUTOTUNE",
+                        checked = god.modeAutotune,
+                        onChange = { value -> vm.editGod { it.copy(modeAutotune = value) } }
+                    )
+                    LabeledSwitch(
+                        label = "STM ENGINE",
+                        checked = god.modeStm,
+                        onChange = { value -> vm.editGod { it.copy(modeStm = value) } }
+                    )
+                    LabeledSwitch(
+                        label = "LIQUID RESPONSE",
+                        checked = god.modeLiquid,
+                        onChange = { value -> vm.editGod { it.copy(modeLiquid = value) } }
+                    )
                     Text("Liquid margin: ${god.liquidMargin} points", style = MaterialTheme.typography.labelMedium)
                     Slider(
                         value = god.liquidMargin.toFloat(),
@@ -195,12 +225,36 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit, onGodmode: () ->
             }
             item {
                 SectionCard("STM modules") {
-                    LabeledSwitch("Hedge reducer", checked = god.stmHedgeReducer) { value -> vm.editGod { it.copy(stmHedgeReducer = value) } }
-                    LabeledSwitch("Direct mode", checked = god.stmDirect) { value -> vm.editGod { it.copy(stmDirect = value) } }
-                    LabeledSwitch("Casual mode", checked = god.stmCasual) { value -> vm.editGod { it.copy(stmCasual = value) } }
-                    LabeledSwitch("No preamble", checked = god.stmNoPreamble) { value -> vm.editGod { it.copy(stmNoPreamble = value) } }
-                    LabeledSwitch("De-duplicate", checked = god.stmDedupe) { value -> vm.editGod { it.copy(stmDedupe = value) } }
-                    LabeledSwitch("Tighten", checked = god.stmTighten) { value -> vm.editGod { it.copy(stmTighten = value) } }
+                    LabeledSwitch(
+                        label = "Hedge reducer",
+                        checked = god.stmHedgeReducer,
+                        onChange = { value -> vm.editGod { it.copy(stmHedgeReducer = value) } }
+                    )
+                    LabeledSwitch(
+                        label = "Direct mode",
+                        checked = god.stmDirect,
+                        onChange = { value -> vm.editGod { it.copy(stmDirect = value) } }
+                    )
+                    LabeledSwitch(
+                        label = "Casual mode",
+                        checked = god.stmCasual,
+                        onChange = { value -> vm.editGod { it.copy(stmCasual = value) } }
+                    )
+                    LabeledSwitch(
+                        label = "No preamble",
+                        checked = god.stmNoPreamble,
+                        onChange = { value -> vm.editGod { it.copy(stmNoPreamble = value) } }
+                    )
+                    LabeledSwitch(
+                        label = "De-duplicate",
+                        checked = god.stmDedupe,
+                        onChange = { value -> vm.editGod { it.copy(stmDedupe = value) } }
+                    )
+                    LabeledSwitch(
+                        label = "Tighten",
+                        checked = god.stmTighten,
+                        onChange = { value -> vm.editGod { it.copy(stmTighten = value) } }
+                    )
                 }
             }
             item {
@@ -214,10 +268,15 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit, onGodmode: () ->
                     Text("Step timeout: ${god.stepTimeoutMs / 1000}s", style = MaterialTheme.typography.labelMedium)
                     Slider(
                         value = (god.stepTimeoutMs / 1000L).toFloat(),
-                        onValueChange = { value -> vm.editGod { it.copy(stepTimeoutMs = (value.toLong() * 1000L).coerceAtLeast(5000L)) } },
+                        onValueChange = { value ->
+                            vm.editGod { it.copy(stepTimeoutMs = (value.toLong() * 1000L).coerceAtLeast(5000L)) }
+                        },
                         valueRange = 5f..90f
                     )
-                    Text("Fight cost ceiling: ${"%.1f".format(god.costCeilingCents)}c", style = MaterialTheme.typography.labelMedium)
+                    Text(
+                        "Fight cost ceiling: ${"%.1f".format(god.costCeilingCents)}c",
+                        style = MaterialTheme.typography.labelMedium
+                    )
                     Slider(
                         value = god.costCeilingCents.toFloat(),
                         onValueChange = { value -> vm.editGod { it.copy(costCeilingCents = value.toDouble()) } },
@@ -226,7 +285,9 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit, onGodmode: () ->
                     Text("Fight time ceiling: ${god.timeCeilingMs / 1000}s", style = MaterialTheme.typography.labelMedium)
                     Slider(
                         value = (god.timeCeilingMs / 1000L).toFloat(),
-                        onValueChange = { value -> vm.editGod { it.copy(timeCeilingMs = (value.toLong() * 1000L).coerceAtLeast(20000L)) } },
+                        onValueChange = { value ->
+                            vm.editGod { it.copy(timeCeilingMs = (value.toLong() * 1000L).coerceAtLeast(20000L)) }
+                        },
                         valueRange = 20f..600f
                     )
                 }
@@ -259,15 +320,35 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit, onGodmode: () ->
             }
             item {
                 SectionCard("Behaviour") {
-                    LabeledSwitch("AUTO MEMORY", checked = god.autoMemory) { value -> vm.editGod { it.copy(autoMemory = value) } }
-                    LabeledSwitch("Hand wins to Build mode on request", checked = god.buildOnRequest) { value -> vm.editGod { it.copy(buildOnRequest = value) } }
-                    LabeledSwitch("Let a fighter fetch GitHub/URL first", checked = god.githubFirst) { value -> vm.editGod { it.copy(githubFirst = value) } }
+                    LabeledSwitch(
+                        label = "AUTO MEMORY",
+                        checked = god.autoMemory,
+                        onChange = { value -> vm.editGod { it.copy(autoMemory = value) } }
+                    )
+                    LabeledSwitch(
+                        label = "Hand wins to Build mode on request",
+                        checked = god.buildOnRequest,
+                        onChange = { value -> vm.editGod { it.copy(buildOnRequest = value) } }
+                    )
+                    LabeledSwitch(
+                        label = "Let a fighter fetch GitHub/URL first",
+                        checked = god.githubFirst,
+                        onChange = { value -> vm.editGod { it.copy(githubFirst = value) } }
+                    )
                 }
             }
             item {
                 SectionCard("App") {
-                    LabeledSwitch("Memory", checked = app.memoryEnabled) { value -> vm.editApp { it.copy(memoryEnabled = value) } }
-                    LabeledSwitch("Read answers aloud", checked = app.speechAutoRead) { value -> vm.editApp { it.copy(speechAutoRead = value) } }
+                    LabeledSwitch(
+                        label = "Memory",
+                        checked = app.memoryEnabled,
+                        onChange = { value -> vm.editApp { it.copy(memoryEnabled = value) } }
+                    )
+                    LabeledSwitch(
+                        label = "Read answers aloud",
+                        checked = app.speechAutoRead,
+                        onChange = { value -> vm.editApp { it.copy(speechAutoRead = value) } }
+                    )
                     Row {
                         TextButton(onClick = { themeMenu = true }) { Text("Theme: ${app.themeMode}") }
                         DropdownMenu(expanded = themeMenu, onDismissRequest = { themeMenu = false }) {

@@ -84,8 +84,12 @@ fun SectionCard(title: String? = null, content: @Composable () -> Unit) {
     }
 }
 
+/**
+ * The argument order deliberately puts the change handler last so both styles compile:
+ * named calls (label = …, help = …, checked = …, onChange = { … }) and trailing lambdas.
+ */
 @Composable
-fun LabeledSwitch(label: String, checked: Boolean, onChange: (Boolean) -> Unit, help: String? = null) {
+fun LabeledSwitch(label: String, checked: Boolean, help: String? = null, onChange: (Boolean) -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
